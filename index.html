@@ -1,139 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Republic of Chile Console</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-    body { background-color: #161b33; color: #ffffff; min-height: 100vh; }
-
-    /* Transparent yellow bar all the way at the top, separated from dashboard */
-    .beta-bar {
-      width: 100%;
-      background-color: rgba(255, 221, 0, 0.22);
-      border-bottom: 1px solid rgba(255, 221, 0, 0.45);
-      color: #ffea61;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.8px;
-      padding: 5px 14px;
-      text-align: left;
-      margin-bottom: 18px;
-    }
-
-    /* Dashboard Wrapper */
-    .dashboard-wrapper {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 20px 40px;
-    }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background-color: #1f2647;
-      padding: 16px 22px;
-      border-radius: 12px;
-      border: 1px solid #2d3766;
-      margin-bottom: 24px;
-    }
-
-    .header h1 {
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .login-btn {
-      background-color: #5865F2;
-      color: #ffffff;
-      text-decoration: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      transition: background-color 0.2s;
-    }
-
-    .login-btn:hover { background-color: #4752c4; }
-
-    .user-profile {
-      display: none;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .user-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: 2px solid #5865F2;
-    }
-
-    .user-name {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .server-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 18px;
-    }
-
-    .server-card {
-      background-color: #1f2647;
-      border-radius: 12px;
-      padding: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border: 1px solid #2d3766;
-    }
-
-    .server-info { display: flex; align-items: center; gap: 12px; overflow: hidden; }
-    .server-icon {
-      width: 44px; height: 44px; border-radius: 50%;
-      background-color: #5865F2; display: flex; align-items: center;
-      justify-content: center; font-weight: bold; flex-shrink: 0;
-    }
-    .server-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .manage-btn {
-      background-color: #3b4682; color: white; border: none;
-      padding: 7px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;
-    }
-    .manage-btn:hover { background-color: #5865F2; }
-    .status-msg { color: #9aa5ce; font-size: 14px; }
-  </style>
-</head>
-<body>
-  <div class="beta-bar">BETA — REPUBLIC OF CHILE BOT CONSOLE</div>
-
-  <div class="dashboard-wrapper">
-    <div class="header">
-      <h1>Republic of Chile Console</h1>
-      <a id="loginBtn" class="login-btn" href="#">Login with Discord</a>
-      <div id="userProfile" class="user-profile">
-        <img id="userAvatar" class="user-avatar" src="" alt="User Avatar" />
-        <span id="userName" class="user-name"></span>
-      </div>
-    </div>
-
-    <div id="serverGrid" class="server-grid">
-      <p id="statusMsg" class="status-msg">Click "Login with Discord" to view and manage your servers.</p>
-    </div>
-  </div>
-
   <script>
     const CLIENT_ID = "1547733425547518072";
     const REDIRECT_URI = window.location.origin + window.location.pathname;
 
-    // Set up Discord Implicit OAuth2 Link
-    const authUrl = `https://discord.com{CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=identify%20guilds`;
+    const DISCORD_AUTH = ["https:", "", "discord.com", "oauth2", "authorize"].join("/");
+    const DISCORD_API = ["https:", "", "discord.com", "api", "users", "@me"].join("/");
+    const DISCORD_CDN = ["https:", "", "https://discordapp.com"].join("/");
+
+    const authUrl = DISCORD_AUTH + "?client_id=" + CLIENT_ID + "&response_type=token&redirect_uri=" + encodeURIComponent(REDIRECT_URI) + "&scope=identify%20guilds";
     document.getElementById("loginBtn").href = authUrl;
 
-    // Check if returning from Discord Login with an access_token in URL hash
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const accessToken = fragment.get("access_token");
 
@@ -144,58 +19,48 @@
 
     async function loadDashboard(token) {
       try {
-        // Fetch User Profile & Replace Login Button with Avatar
-        const userRes = await fetch("https://discord.com/api/users/@me", {
-          headers: { Authorization: `Bearer ${token}` }
+        const userRes = await fetch(DISCORD_API, {
+          headers: { Authorization: "Bearer " + token }
         });
         if (!userRes.ok) throw new Error("Failed to fetch user");
         const user = await userRes.json();
 
         document.getElementById("loginBtn").style.display = "none";
         const avatarUrl = user.avatar
-          ? `https://discordapp.com{user.id}/${user.avatar}.png`
-          : `https://discordapp.com`;
+          ? DISCORD_CDN + "/avatars/" + user.id + "/" + user.avatar + ".png"
+          : DISCORD_CDN + "/embed/avatars/0.png";
         document.getElementById("userAvatar").src = avatarUrl;
         document.getElementById("userName").textContent = user.global_name || user.username;
         document.getElementById("userProfile").style.display = "flex";
 
-        // Fetch User's Servers
-        const guildsRes = await fetch("https://discord.com", {
-          headers: { Authorization: `Bearer ${token}` }
+        const guildsRes = await fetch(DISCORD_API + "/guilds", {
+          headers: { Authorization: "Bearer " + token }
         });
         if (!guildsRes.ok) throw new Error("Failed to fetch guilds");
         const guilds = await guildsRes.json();
 
-        // Filter for servers where user has Manage Server (0x20) or Administrator (0x8) permissions
         const adminGuilds = guilds.filter(g => (BigInt(g.permissions) & BigInt(0x20)) === BigInt(0x20) || (BigInt(g.permissions) & BigInt(0x8)) === BigInt(0x8));
-
         const grid = document.getElementById("serverGrid");
         grid.innerHTML = "";
 
         if (adminGuilds.length === 0) {
-          grid.innerHTML = `<p class="status-msg">No manageable servers found.</p>`;
+          grid.innerHTML = '<p class="status-msg">No manageable servers found.</p>';
           return;
         }
 
         adminGuilds.forEach(guild => {
           const iconHtml = guild.icon
-            ? `<img class="server-icon" src="https://discordapp.com{guild.id}/${guild.icon}.png" alt="">`
-            : `<div class="server-icon">${guild.name.charAt(0)}</div>`;
+            ? '<img class="server-icon" src="' + DISCORD_CDN + '/icons/' + guild.id + '/' + guild.icon + '.png" alt="">'
+            : '<div class="server-icon">' + guild.name.charAt(0) + '</div>';
 
-          grid.innerHTML += `
-            <div class="server-card">
-              <div class="server-info">
-                ${iconHtml}
-                <div class="server-name">${guild.name}</div>
-              </div>
-              <button class="manage-btn" onclick="alert('Managing ${guild.name.replace(/'/g, "\\'")}')">Manage</button>
-            </div>
-          `;
+          grid.innerHTML +=
+            '<div class="server-card">' +
+              '<div class="server-info">' + iconHtml + '<div class="server-name">' + guild.name + '</div></div>' +
+              '<button class="manage-btn" onclick="alert(\'Managing ' + guild.name.replace(/'/g, "\\'") + '\')">Manage</button>' +
+            '</div>';
         });
       } catch (err) {
         document.getElementById("statusMsg").textContent = "Login expired or failed. Please click Login with Discord again.";
       }
     }
   </script>
-</body>
-</html>
